@@ -59,6 +59,8 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .level-card .num { font-size: 24px; font-weight: 900; }
   .level-card .lstars { color: var(--yellow); font-size: 11px; letter-spacing: 0; } .lstars span { color: rgba(255,255,255,.35); }
+  /* room for the banner (set by ads.ts) so it never covers a button */
+  #world, #levels { bottom: var(--banner-h, 0px); }
   .level-card .ltags { position: absolute; bottom: 4px; font-size: 11px; line-height: 1; letter-spacing: 1px; }
   .level-card.locked { background: #b9a9c6; } .level-card .lock { position: absolute; font-size: 26px; }
   .coins-row { font-weight: 900; font-size: 18px; margin-bottom: 8px; }
@@ -211,6 +213,7 @@
       <span>😋 <span data-t="served">Served</span></span><b id="res-served">0</b>
       <span>😠 <span data-t="lost">Left angry</span></span><b id="res-lost">0</b>
     </div>
+    <button class="btn blue hidden" id="res-extend">🎬 <span data-t="extend">Keep playing: +20 s</span></button>
     <button class="btn blue hidden" id="res-double">📺 <span data-t="double">Double coins</span></button>
     <button class="btn green" id="res-next" data-t="next">Next</button>
     <button class="btn" id="res-retry" data-t="retry">Retry</button>

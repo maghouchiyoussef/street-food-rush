@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buzz, click, coin, ding, fanfare, initAudio, meow, pop, setAudioEnabled, setMusic, setSizzle, squirt } from './audio';
-import { initAds, maybeInterstitial, privacyOptionsRequired, rewardedReady, showPrivacyOptions, showRewarded } from './ads';
+import { initAds, maybeInterstitial, privacyOptionsRequired, rewardedReady, setBanner, showPrivacyOptions, showRewarded } from './ads';
 import { Cat } from './cat';
 import { CITIES, cityOf, type City } from './cities';
 import { Customers } from './customers';
@@ -30,6 +30,9 @@ let endTimer = 0;
 let tutorial = false;
 let lastEarned = 0;
 let rushShown = false;
+let banked = 0;       // coins of this run already added to the wallet (a +20 s extension must not count them twice)
+let extended = false; // the +20 s rewarded extension was used in this run
+const EXTRA_TIME = 20;
 
 // ---------- Assets ----------
 const loader = new GLTFLoader();
@@ -63,6 +66,7 @@ CUSTOMER_MODELS.forEach(([file, tall], i) => loader.load(`models/${file}`, gltf 
 const screens = ['title', 'world', 'levels', 'shop', 'hud', 'pause', 'results', 'settings'];
 function show(...ids: string[]) {
   for (const s of screens) $(s).classList.toggle('hidden', !ids.includes(s));
+  setBanner(ids.includes('world') || ids.includes('levels'));   // banner only on the menu screens
 }
 
 // A level opens when the one before it has a star. A new city opens with a star in level OPEN_AT of the
@@ -146,6 +150,8 @@ function startLevel(def: LevelDef) {
   customers.reset();
   customers.rush = false;
   rushShown = false;
+  banked = 0;
+  extended = false;
   cat.reset(def.index >= 3);
   $('hud-level').textContent = `${currentCity.flag} ${currentCity.name[save.settings.lang]} · ${t('level')} ${def.n}`;
   $('hud-goal').textContent = String(def.target);
@@ -183,7 +189,8 @@ function finish() {
   setSizzle(0);
   const stars = starsFor(level, money);
   if (stars > 0) fanfare(); else buzz();
-  save.coins += money;
+  save.coins += money - banked;
+  banked = money;
   save.stars[level.id] = Math.max(save.stars[level.id] ?? 0, stars);
   save.best[level.id] = Math.max(save.best[level.id] ?? 0, money);
   if (tutorial) save.tutorialDone = true;
@@ -195,6 +202,7 @@ function finish() {
   $('res-lost').textContent = String(customers.lost);
   lastEarned = money;
   $('res-double').classList.toggle('hidden', money <= 0 || !rewardedReady());
+  $('res-extend').classList.toggle('hidden', stars > 0 || extended || !rewardedReady());   // missed the goal: offer +20 s
   const idx = LEVELS.indexOf(level);
   $('res-next').classList.toggle('hidden', stars === 0 || idx >= LEVELS.length - 1);
   show('results');
@@ -320,6 +328,20 @@ on('res-double', async () => {
   $('res-money').textContent = String(lastEarned * 2);
   coin(1.2); hapticSuccess();
 });
+on('res-extend', async () => {
+  $('res-extend').classList.add('hidden');
+  setMusic(false);
+  const ok = await showRewarded();
+  setMusic(save.settings.music);
+  if (!ok || !level) return;
+  extended = true;      // once per run
+  timeLeft = EXTRA_TIME;
+  endTimer = 0;
+  mode = 'play';
+  show('hud');
+  updateHud();
+  coin(1.2); hapticSuccess();
+});
 on('set-privacy', () => showPrivacyOptions());
 on('settings-back', () => show('title'));
 on('daily-ok', () => { coin(1.3); $('daily').classList.add('hidden'); });
@@ -413,4 +435,4 @@ async function boot() {
 }
 boot();
 
-(window as any).__game = { stage, kitchen, customers, cat, startLevel, LEVELS, CITIES, save, applyLang, renderWorld, renderShop, show, get money() { return money; } };
+(window as any).__game = { stage, kitchen, customers, cat, startLevel, LEVELS, CITIES, save, applyLang, renderWorld, renderShop, show, get money() { return money; }, get timeLeft() { return timeLeft; }, set timeLeft(v: number) { timeLeft = v; }, get mode() { return mode; } };

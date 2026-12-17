@@ -1,11 +1,16 @@
-import { AdMob, AdmobConsentStatus, InterstitialAdPluginEvents, RewardAdPluginEvents } from '@capacitor-community/admob';
+import { AdMob, AdmobConsentStatus, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, InterstitialAdPluginEvents, RewardAdPluginEvents } from '@capacitor-community/admob';
 import { isNative } from './native';
 
-// Ads (AdMob): a rewarded ad to double the coins, and an interstitial every 2 levels
-// (not in the first 2 minutes). No banner during play. Does nothing in the browser.
+// Ads (AdMob): a rewarded ad to double the coins, a rewarded ad for +20 seconds when the goal was missed,
+// an interstitial every 2 levels (not in the first 2 minutes), and a small banner on the world / level
+// screens only. Never a banner during play. Does nothing in the browser.
 // The ad unit ids come from ads-config.json (Google test ids until the owner adds real ones).
 
-interface Cfg { testMode: boolean; interstitialId: string; rewardedId: string }
+interface Cfg { testMode: boolean; interstitialId: string; rewardedId: string; bannerId?: string }
+
+// Build-time switch used only by browser tests (esbuild --define:__FAKE_ADS__=true). Undefined in the real build.
+declare const __FAKE_ADS__: boolean | undefined;
+const FAKE = typeof __FAKE_ADS__ !== 'undefined' && __FAKE_ADS__;
 
 const NO_INTERSTITIAL_BEFORE_MS = 2 * 60 * 1000;
 const INTERSTITIAL_EVERY = 2;
@@ -16,6 +21,8 @@ let interstitialLoaded = false;
 let rewardedLoaded = false;
 let privacyRequired = false;
 let levelsSinceAd = 0;
+let wantBanner = false;
+let bannerCreated = false;
 const startedAt = Date.now();
 
 async function loadConfig(): Promise<Cfg | null> {
@@ -42,9 +49,12 @@ export async function initAds(): Promise<void> {
     AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => { interstitialLoaded = false; loadInterstitial(); });
     AdMob.addListener(InterstitialAdPluginEvents.FailedToLoad, () => { interstitialLoaded = false; });
     AdMob.addListener(RewardAdPluginEvents.FailedToLoad, () => { rewardedLoaded = false; });
+    AdMob.addListener(BannerAdPluginEvents.SizeChanged, info => setBannerHeight(wantBanner ? info.height : 0));
+    AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => setBannerHeight(0));
     ready = true;
     loadInterstitial();
     loadRewarded();
+    applyBanner();
   } catch { ready = false; }
 }
 
@@ -61,10 +71,11 @@ async function loadRewarded() {
 }
 
 /** هل يوجد إعلان بمكافأة جاهز الآن؟ (لإظهار زر «ضاعف الدراهم») */
-export const rewardedReady = () => ready && rewardedLoaded;
+export const rewardedReady = () => FAKE || (ready && rewardedLoaded);
 
 /** يعرض الإعلان بمكافأة. يرجع true إذا أكمل المستخدم المشاهدة واستحقّ المكافأة. */
 export async function showRewarded(): Promise<boolean> {
+  if (FAKE) return true;
   if (!rewardedReady()) return false;
   rewardedLoaded = false;
   try {
@@ -83,6 +94,32 @@ export async function maybeInterstitial(): Promise<void> {
   levelsSinceAd = 0;
   interstitialLoaded = false;
   try { await AdMob.showInterstitial(); } catch { loadInterstitial(); }
+}
+
+// ---- Banner: only on the world / level screens, never while playing ----
+/** The screens leave this much room at the bottom so the banner never covers a button */
+function setBannerHeight(px: number) {
+  document.documentElement.style.setProperty('--banner-h', `${Math.max(0, Math.round(px))}px`);
+}
+
+async function applyBanner() {
+  if (FAKE) { setBannerHeight(wantBanner ? 60 : 0); return; }
+  if (!ready || !cfg?.bannerId) { setBannerHeight(0); return; }   // no banner until the owner adds a banner id
+  try {
+    if (!wantBanner) { if (bannerCreated) await AdMob.hideBanner(); setBannerHeight(0); return; }
+    if (bannerCreated) await AdMob.resumeBanner();
+    else {
+      bannerCreated = true;
+      await AdMob.showBanner({ adId: cfg.bannerId, isTesting: cfg.testMode, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER });
+    }
+  } catch { bannerCreated = false; setBannerHeight(0); }
+}
+
+/** Show the banner on menu screens (true) and hide it everywhere else (false) */
+export function setBanner(show: boolean) {
+  if (wantBanner === show) return;
+  wantBanner = show;
+  applyBanner();
 }
 
 /** زر «خيارات الخصوصية» في الإعدادات يظهر فقط حين يلزم (أوروبا). */

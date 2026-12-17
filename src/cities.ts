@@ -1,7 +1,6 @@
 import type { Lang } from './save';
 
 // The cities: each one has its own cart colors, dish, sauces and drink.
-// A city with `ready: false` has no background art yet, so it stays out of the game until the art exists.
 
 export type MainKind = 'sausage' | 'strip' | 'skewer' | 'crepe';
 export type BaseKind = 'bun' | 'tortilla' | 'plate' | 'pita' | 'leaf';
@@ -75,7 +74,7 @@ const ALL_CITIES: City[] = [
     cart: { body: 0xc4552b, trim: 0xe8c04a, awning: [0x1f7a5a, 0xf4ecdc], machine: 0x2a6aa8 }, sky: 0xf2a070,
   },
   {
-    id: 'sel', flag: '🏙️', bg: 'img/sel.jpg', dish: '🍢', drink: '🧋', ready: false,
+    id: 'sel', flag: '🏙️', bg: 'img/sel.jpg', dish: '🍢', drink: '🧋',
     name: { en: 'Seoul', fr: 'Séoul', es: 'Seúl', ar: 'سيول' },
     main: 'skewer', mainColors: [0xf0c6b0, 0xc8602a, 0x2a1a12], base: 'plate',
     sauces: [0xc8281e, 0xf4ead0], drinkColor: 0xd9b48a,

@@ -9,6 +9,7 @@ export interface SaveData {
   stars: Record<string, number>;   // best stars per level
   best: Record<string, number>;    // best money per level
   tutorialDone: boolean;
+  seen: Record<string, boolean>;   // difficulty tricks already explained to the player
   upgrades: Record<string, number>;
   daily: { last: string; streak: number };
   settings: { sound: boolean; music: boolean; haptics: boolean; lang: Lang };
@@ -21,6 +22,7 @@ export const save: SaveData = {
   stars: {},
   best: {},
   tutorialDone: false,
+  seen: {},
   upgrades: {},
   daily: { last: '', streak: 0 },
   settings: { sound: true, music: true, haptics: true, lang: 'en' },

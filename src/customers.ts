@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Dog, Item } from './kitchen';
 import type { LevelDef } from './levels';
-import { PRICE } from './levels';
+import { PRICE, RUSH_SPEED } from './levels';
 import { CITIES, type City } from './cities';
 import { outfits, recolorTextures } from './outfits';
 import { LAYOUT, type Stage } from './scene';
@@ -26,6 +26,7 @@ interface Customer {
   bubble: HTMLDivElement;
   mood: 'ok' | 'happy' | 'angry';
   bobPhase: number;
+  vip: boolean;   // pays double, waits less
 }
 
 /** A model template (GLB scene + animations) or null for the fallback */
@@ -60,6 +61,8 @@ export class Customers {
   city: City = CITIES[0];
   /** upgrade effects: patience multiplier, tip multiplier, extra coins per dish */
   fx = { patience: 1, tips: 1, bonus: 0 };
+  /** rush hour: customers come faster (set by the game loop) */
+  rush = false;
   served = 0;
   lost = 0;
   combo = 0;
@@ -151,10 +154,12 @@ export class Customers {
     bubble.className = 'bubble hidden';
     this.layer.appendChild(bubble);
     const order = this.makeOrder(def);
+    const vip = Math.random() < def.vip;
+    const patience = def.patience * this.fx.patience * (vip ? 0.8 : 1);
     const c: Customer = {
       obj, mixer, slot, state: 'enter', from, to, walkT: 0, walkDur: from.distanceTo(to) / 1.6,
-      patience: def.patience * this.fx.patience, maxPatience: def.patience * this.fx.patience, order, gotDog: !order.dog, gotSoda: !order.soda,
-      earned: 0, perfect: false, bubble, mood: 'ok', bobPhase: Math.random() * 6,
+      patience, maxPatience: patience, order, gotDog: !order.dog, gotSoda: !order.soda,
+      earned: 0, perfect: false, bubble, mood: 'ok', bobPhase: Math.random() * 6, vip,
     };
     this.renderBubble(c);
     this.list.push(c);
@@ -168,7 +173,7 @@ export class Customers {
       html += `<div class="item dog ${c.gotDog ? 'got' : ''}"><span>${this.city.dish}</span><div class="sauces">${sauces}</div></div>`;
     }
     if (c.order.soda) html += `<div class="item soda ${c.gotSoda ? 'got' : ''}"><span>${this.city.drink}</span></div>`;
-    c.bubble.innerHTML = `<div class="order">${html}</div><div class="patience"><b></b></div>`;
+    c.bubble.innerHTML = `${c.vip ? '<div class="crown">👑</div>' : ''}<div class="order">${html}</div><div class="patience"><b></b></div>`;
   }
 
   /** Try to give an item to a waiting customer. Returns the result or null. */
@@ -187,6 +192,7 @@ export class Customers {
         c.gotSoda = true;
         coins = PRICE.soda;
       }
+      if (c.vip) coins *= 2;
       c.earned += coins;
       const done = c.gotDog && c.gotSoda;
       let tip = 0;
@@ -228,7 +234,7 @@ export class Customers {
       const active = this.list.filter(c => c.state !== 'leave').length;
       if (this.spawnTimer <= 0 && active < def.maxCustomers) {
         this.spawn(def, firstLevel);
-        this.spawnTimer = def.spawnEvery * (0.8 + Math.random() * 0.4) * (active === 0 ? 0.4 : 1);
+        this.spawnTimer = def.spawnEvery * (this.rush ? RUSH_SPEED : 1) * (0.8 + Math.random() * 0.4) * (active === 0 ? 0.4 : 1);
       }
     }
     const cam = this.stage.camera;

@@ -7,7 +7,7 @@ import { CITIES, cityOf, type City } from './cities';
 import { Customers } from './customers';
 import { applyLang, LANGS, t, type Key } from './i18n';
 import { Kitchen, type TapResult } from './kitchen';
-import { LEVELS, PER_CITY, starsFor, type LevelDef } from './levels';
+import { LEVELS, OPEN_AT, PER_CITY, RUSH_PART, starsFor, type LevelDef } from './levels';
 import { buy, claimDaily, effects, level as upLevel, UPGRADES } from './shop';
 import { hapticLight, hapticSuccess, minimize, nativeReady } from './native';
 import { loadSave, persist, save, type Lang } from './save';
@@ -29,6 +29,7 @@ let money = 0;
 let endTimer = 0;
 let tutorial = false;
 let lastEarned = 0;
+let rushShown = false;
 
 // ---------- Assets ----------
 const loader = new GLTFLoader();
@@ -64,7 +65,14 @@ function show(...ids: string[]) {
   for (const s of screens) $(s).classList.toggle('hidden', !ids.includes(s));
 }
 
-const unlockedIdx = (i: number) => i === 0 || (save.stars[LEVELS[i - 1].id] ?? 0) > 0;
+// A level opens when the one before it has a star. A new city opens with a star in level OPEN_AT of the
+// previous city, so the extra levels after it never block the way to the next city.
+const unlockedIdx = (i: number) => {
+  if (i === 0) return true;
+  const prev = LEVELS[i].n === 1 ? LEVELS[i - PER_CITY + OPEN_AT - 1] : LEVELS[i - 1];
+  return (save.stars[prev.id] ?? 0) > 0;
+};
+const TAG_ICON = { vip: '👑', rush: '⏱️', heat: '🔥' } as const;
 const cityStars = (id: string) => LEVELS.filter(l => l.city === id).reduce((n, l) => n + (save.stars[l.id] ?? 0), 0);
 let currentCity: City = CITIES[0];
 
@@ -95,6 +103,7 @@ function renderLevels() {
     const b = document.createElement('button');
     b.className = 'level-card' + (unlocked ? '' : ' locked');
     b.innerHTML = `<div class="num">${def.n}</div><div class="lstars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div>`
+      + (unlocked && def.tags.length ? `<div class="ltags">${def.tags.map(g => TAG_ICON[g]).join('')}</div>` : '')
       + (unlocked ? '' : '<div class="lock">🔒</div>');
     if (unlocked) b.onclick = () => { click(); startLevel(def); };
     list.appendChild(b);
@@ -131,16 +140,30 @@ function startLevel(def: LevelDef) {
   currentCity = cityOf(def.city);
   useCity(currentCity);
   const fx = effects();
-  kitchen.cookSpeed = fx.cookSpeed;
+  kitchen.cookSpeed = fx.cookSpeed * def.heat;
   customers.fx = { patience: fx.patience, tips: fx.tips, bonus: fx.bonus };
   kitchen.reset(def.soda, currentCity);
   customers.reset();
+  customers.rush = false;
+  rushShown = false;
   cat.reset(def.index >= 3);
   $('hud-level').textContent = `${currentCity.flag} ${currentCity.name[save.settings.lang]} · ${t('level')} ${def.n}`;
   $('hud-goal').textContent = String(def.target);
   updateHud();
   mode = 'play';
   show('hud');
+  mechanicTip(def);
+}
+
+/** The first time a new difficulty trick appears, explain it for a few seconds */
+function mechanicTip(def: LevelDef) {
+  if (tutorial) return;
+  const tag = def.tags.find(g => !save.seen[g]);
+  if (!tag) return;
+  save.seen[tag] = true;
+  persist();
+  hint(`m_${tag}` as Key);
+  setTimeout(() => { if (mode !== 'menu' && level?.id === def.id && !tutorial) hint(null); }, 5000);
 }
 
 function updateHud() {
@@ -335,6 +358,13 @@ function frame() {
     timeLeft -= dt;
     kitchen.update(dt);
     cat.update(dt);
+    const rushNow = level.rush && timeLeft > 0 && timeLeft < level.duration * RUSH_PART;
+    customers.rush = rushNow;
+    if (rushNow && !rushShown) {
+      rushShown = true;
+      ding();
+      floatText(customers.headPos(1).add(new THREE.Vector3(0, 0.8, 0)), t('rushHour'), 'combo');
+    }
     customers.update(dt, level, timeLeft > 0, tutorial);
     setSizzle(kitchen.cookingCount);
     if (timeLeft <= 0) {

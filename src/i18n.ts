@@ -22,6 +22,7 @@ const T = {
     t_serve: 'Tap the hot dog to serve it!',
     t_burnt: 'Burnt! Tap it to throw it away',
     perfect: 'Perfect!', combo: 'Combo',
+    rushHour: 'Rush hour!', m_vip: 'VIP customers pay double, but they wait less', m_rush: 'Rush hour at the end: customers come faster', m_heat: 'Hot grill: food cooks and burns faster',
   },
   fr: {
     double: 'Doubler les pièces', privacy: 'Confidentialité', manage: 'Gérer', policy: 'Politique de confidentialité', open: 'Ouvrir',
@@ -42,6 +43,7 @@ const T = {
     t_serve: 'Touchez le hot-dog pour le servir !',
     t_burnt: 'Brûlée ! Touchez-la pour la jeter',
     perfect: 'Parfait !', combo: 'Combo',
+    rushHour: 'Coup de feu !', m_vip: 'Les clients VIP paient double mais attendent moins', m_rush: 'Coup de feu à la fin : les clients arrivent plus vite', m_heat: 'Grill brûlant : la cuisson va plus vite, et ça brûle plus vite',
   },
   es: {
     double: 'Duplicar monedas', privacy: 'Privacidad', manage: 'Gestionar', policy: 'Política de privacidad', open: 'Abrir',
@@ -62,6 +64,7 @@ const T = {
     t_serve: '¡Toca el perrito para servirlo!',
     t_burnt: '¡Quemada! Tócala para tirarla',
     perfect: '¡Perfecto!', combo: 'Combo',
+    rushHour: '¡Hora punta!', m_vip: 'Los clientes VIP pagan el doble, pero esperan menos', m_rush: 'Hora punta al final: los clientes llegan más rápido', m_heat: 'Parrilla caliente: la comida se cocina y se quema más rápido',
   },
   ar: {
     double: 'ضاعف العملات', privacy: 'خيارات الخصوصية', manage: 'إدارة', policy: 'سياسة الخصوصية', open: 'افتح',
@@ -82,6 +85,7 @@ const T = {
     t_serve: 'المس الهوت دوغ لتقدّمه!',
     t_burnt: 'احترقت! المسها لترميها',
     perfect: 'ممتاز!', combo: 'كومبو',
+    rushHour: 'وقت الذروة!', m_vip: 'زبائن VIP يدفعون الضعف لكنهم ينتظرون أقل', m_rush: 'وقت الذروة في النهاية: الزبائن يصلون أسرع', m_heat: 'شواية ساخنة: الأكل يطبخ ويحترق أسرع',
   },
 } as const;
 

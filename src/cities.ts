@@ -1,6 +1,7 @@
 import type { Lang } from './save';
 
-// The six cities: each one has its own cart colors, dish, sauces and drink.
+// The cities: each one has its own cart colors, dish, sauces and drink.
+// A city with `ready: false` has no background art yet, so it stays out of the game until the art exists.
 
 export type MainKind = 'sausage' | 'strip' | 'skewer' | 'crepe';
 export type BaseKind = 'bun' | 'tortilla' | 'plate' | 'pita' | 'leaf';
@@ -19,9 +20,10 @@ export interface City {
   drinkColor: number;
   cart: { body: number; trim: number; awning: [number, number]; machine: number };
   sky: number;             // fog / clear color
+  ready?: boolean;         // false = hidden until its background image exists (default true)
 }
 
-export const CITIES: City[] = [
+const ALL_CITIES: City[] = [
   {
     id: 'nyc', flag: '🗽', bg: 'img/nyc.jpg', dish: '🌭', drink: '🥤',
     name: { en: 'New York', fr: 'New York', es: 'Nueva York', ar: 'نيويورك' },
@@ -64,6 +66,46 @@ export const CITIES: City[] = [
     sauces: [0xc8904a, 0xe8502a], drinkColor: 0xf6a22a,
     cart: { body: 0xe8a020, trim: 0x2a8a6a, awning: [0x8a2ab8, 0xf6d23a], machine: 0xe84a6a }, sky: 0xb87ab0,
   },
+  // ---- new cities (waiting for their background art) ----
+  {
+    id: 'mrk', flag: '🕌', bg: 'img/mrk.jpg', dish: '🍢', drink: '🍵', ready: false,
+    name: { en: 'Marrakech', fr: 'Marrakech', es: 'Marrakech', ar: 'مراكش' },
+    main: 'skewer', mainColors: [0xe08a8a, 0x9a4a22, 0x241410], base: 'pita',
+    sauces: [0xc8281e, 0xf6f2e6], drinkColor: 0x6cb33a,
+    cart: { body: 0xc4552b, trim: 0xe8c04a, awning: [0x1f7a5a, 0xf4ecdc], machine: 0x2a6aa8 }, sky: 0xf2a070,
+  },
+  {
+    id: 'sel', flag: '🏙️', bg: 'img/sel.jpg', dish: '🍢', drink: '🧋', ready: false,
+    name: { en: 'Seoul', fr: 'Séoul', es: 'Seúl', ar: 'سيول' },
+    main: 'skewer', mainColors: [0xf0c6b0, 0xc8602a, 0x2a1a12], base: 'plate',
+    sauces: [0xc8281e, 0xf4ead0], drinkColor: 0xd9b48a,
+    cart: { body: 0x2a3a8a, trim: 0xe8e0f0, awning: [0xe8447a, 0xffffff], machine: 0x1fa58a }, sky: 0x8a9ad8,
+  },
+  {
+    id: 'cai', flag: '🔺', bg: 'img/cai.jpg', dish: '🧆', drink: '🍹', ready: false,
+    name: { en: 'Cairo', fr: 'Le Caire', es: 'El Cairo', ar: 'القاهرة' },
+    main: 'strip', mainColors: [0xc8a05a, 0x8a5a22, 0x2a1810], base: 'pita',
+    sauces: [0xf6f2e6, 0x6cb33a], drinkColor: 0xa8203a,
+    cart: { body: 0xd4a017, trim: 0x2a6aa8, awning: [0x2a6aa8, 0xf4ecdc], machine: 0xc8302a }, sky: 0xf6b970,
+  },
+  {
+    id: 'lim', flag: '⛰️', bg: 'img/lim.jpg', dish: '🍢', drink: '🥤', ready: false,
+    name: { en: 'Lima', fr: 'Lima', es: 'Lima', ar: 'ليما' },
+    main: 'skewer', mainColors: [0xd8808a, 0x8a3a22, 0x2a1410], base: 'plate',
+    sauces: [0xe8a020, 0x6cb33a], drinkColor: 0x5a1a4a,
+    cart: { body: 0xc8202a, trim: 0xf4ecdc, awning: [0xc8202a, 0xffffff], machine: 0x2a8a5a }, sky: 0xe8a0b0,
+  },
+  {
+    id: 'syd', flag: '🦘', bg: 'img/syd.jpg', dish: '🌭', drink: '🥤', ready: false,
+    name: { en: 'Sydney', fr: 'Sydney', es: 'Sídney', ar: 'سيدني' },
+    main: 'sausage', mainColors: [0xe8909a, 0xb5562a, 0x2a1a14], base: 'bun',
+    sauces: [0xd8231b, 0x6a3a14], drinkColor: 0xf6a22a,
+    cart: { body: 0x1e8aa8, trim: 0xf4ecdc, awning: [0x1e8aa8, 0xf2d23a], machine: 0xe86a2a }, sky: 0x8ac8e8,
+  },
 ];
+
+/** Cities in the game. Add ?allcities=1 to the page address to preview the ones without art. */
+export const CITIES: City[] = ALL_CITIES.filter(c => c.ready !== false
+  || (typeof location !== 'undefined' && /[?&]allcities=1/.test(location.search)));
 
 export const cityOf = (id: string) => CITIES.find(c => c.id === id) ?? CITIES[0];

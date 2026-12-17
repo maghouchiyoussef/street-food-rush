@@ -11,6 +11,7 @@ Every asset in Street Food Rush is original. Nothing is copied from another game
 | Hot dog cart 3D (not used in game yet) | `art/models/cart_sam.glb`, `art/models/cart_tripo.glb` | Higgsfield image → SAM 3 3D / Tripo H3.1 |
 | New York style street background | `www/img/nyc.jpg` | Higgsfield image (gpt_image_2_5) |
 | Mexico City, Tokyo, Istanbul, Paris, Bangkok style backgrounds | `www/img/mex.jpg`, `tyo.jpg`, `ist.jpg`, `par.jpg`, `bkk.jpg` | Higgsfield image (gpt_image_2_5), generic streets, no real brands |
+| Marrakech, Cairo, Lima, Sydney style backgrounds (2nd update) | `www/img/mrk.jpg`, `cai.jpg`, `lim.jpg`, `syd.jpg` | Higgsfield image (nano_banana_3), generic streets, no text, no brands |
 | 6 more customers (young woman, grandpa, teen, tourist, businesswoman, grandma), rigged + walk | `www/models/customer2.glb` … `customer7.glb` | Higgsfield image → Meshy Image-to-3D (PBR texture, rigging, Casual_Walk); textures resized to 1024 px WebP with glTF-Transform |
 
 All prompts asked for generic designs: no text, no logos, no brands.
